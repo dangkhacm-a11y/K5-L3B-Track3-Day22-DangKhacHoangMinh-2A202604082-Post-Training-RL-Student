@@ -1,12 +1,12 @@
-# Phản tư (reflection) Day 22
+# Phản tư Day 22
 
 | Câu hỏi | Trả lời |
 |---|---|
-| 1 · Với p̂ = 0,95 và G = 8, xác suất một nhóm là zero-std bằng bao nhiêu, và gradient của nhóm đó bằng bao nhiêu khi beta = 0 (không có KL penalty)? So với `frac_reward_zero_std` khi có log từ run GPU. | _(điền)_ |
-| 2 · Điểm tăng chủ yếu nhờ đúng format hay nhờ tính đúng hơn? Tính accuracy chỉ trên các completion đạt format C1, tức P(đúng | đạt C1), và trích kết quả nếu có run GPU. | _(điền)_ |
-| 3 · Vì sao xếp hạng checkpoint theo pass@1 và theo pass@4 có thể khác nhau? Liên hệ entropy và bảng checkpoint khi có run GPU. | _(điền)_ |
-| 4 · CI 95% DAPO − GRPO chứa 0 hay không khi có run? Xấp xỉ sai số chuẩn (standard error) với 200 bài và nêu giả định để ước lượng cỡ mẫu cho 3 điểm phần trăm. | _(điền)_ |
-| 5 · Dữ liệu, loss, clip, mask và reward cùng đổi. Có thể kết luận đến đâu và phép đối chứng kế tiếp trên dev là gì? | _(điền)_ |
-| 6 · Nếu dùng verifier yếu để chấm reward khi train, metric nào báo động? Vì sao reward train tăng chưa đủ để kết luận? | _(điền)_ |
-| 7 · Với tác vụ thực tế nào nên chọn RLVR, SFT hoặc DPO? Nêu tín hiệu có thể thu, theo slide 92 bài giảng Day 22. | _(điền)_ |
-| Khai báo AI · Công cụ, phần việc đã dùng, cách kiểm lại hoặc ghi không dùng | _(điền)_ |
+| 1 · Với p̂=0,95 và G=8, zero-std và gradient? | Xác suất là `0.95^8 + 0.05^8 = 0.6634204313` (cũng được tính bằng `zero_std_prob(0.95, 8)`). Nhóm mọi reward giống nhau có advantage bằng 0, nên gradient policy từ surrogate GRPO bằng 0 khi beta=0. Chưa có `frac_reward_zero_std` từ log GPU để so sánh. |
+| 2 · Tăng điểm nhờ format hay correctness? | CHƯA ĐO trên run GPU. Cần tính `P(correct | formatted C1)` từ completion đã chấm, bên cạnh format rate và pass@1, để phân biệt hai nguyên nhân. |
+| 3 · Vì sao pass@1 và pass@4 có thể xếp hạng khác? | pass@1 phản ánh xác suất mẫu đầu đúng; pass@4 là xác suất có ít nhất một mẫu đúng trong bốn lần. Model có entropy cao hơn có thể ít đúng ở mẫu đầu nhưng tạo nhiều phương án hơn, làm pass@4 tăng. Cần entropy và bảng checkpoint từ run GPU để xác nhận cho bài này; hiện CHƯA ĐO. |
+| 4 · CI và cỡ mẫu cho chênh lệch 3 điểm phần trăm | CI DAPO−GRPO: CHƯA ĐO. Mốc tham khảo nếu hai tỷ lệ độc lập, mỗi bên có 200 bài và p≈0,5: SE của chênh lệch ≈ `sqrt(0.25/200 + 0.25/200) = 0.05` (5 điểm phần trăm). Với kiểm định hai phía α=0,05, power 80%, giả định độc lập và p=0,5, phát hiện chênh lệch 0,03 cần khoảng `2×(1.96+0.84)^2×0.25/0.03^2 ≈ 4.356` bài mỗi nhóm. Thiết kế paired thực tế có thể cần ít hơn hoặc nhiều hơn tùy tương quan theo từng bài; phải dùng CI bootstrap từ dữ liệu run. |
+| 5 · Giới hạn kết luận và đối chứng kế tiếp | Khi dữ liệu, loss, clip, mask và reward cùng đổi, chỉ có thể đánh giá toàn bộ cấu hình DAPO so với GRPO, chưa thể quy nguyên nhân cho một thành phần. Đối chứng kế tiếp trên dev: cùng seed, dữ liệu, prompt, decode và reward; chỉ bật một yếu tố (ví dụ `clip_higher`) so với GRPO. |
+| 6 · Verifier yếu khi train | FPR và score inflation là tín hiệu cảnh báo trực tiếp: verifier yếu có thể thưởng completion sai hợp đồng, khiến reward train tăng mà correctness thật không tăng. Trên hack bank, FPR yếu là 25/40=0,625, C1 là 0/40; đây là bộ negative case, không phải kết quả held-out hay run train. |
+| 7 · Chọn RLVR, SFT hay DPO | RLVR phù hợp khi có đáp án hoặc quy tắc kiểm chứng tự động đáng tin (như số tồn kho). SFT phù hợp khi có ví dụ trả lời tốt và muốn bắt chước đầu ra. DPO phù hợp khi có cặp lựa chọn ưu tiên giữa hai câu trả lời nhưng khó viết verifier tuyệt đối. Tín hiệu nên thu: tỷ lệ đúng/format và lỗi verifier cho RLVR; chất lượng, độ phủ và nguồn gốc ví dụ cho SFT; cặp preference nhất quán và đánh giá độc lập cho DPO. |
+| Khai báo AI | Đã dùng Codex để đọc README/rubric/rules/checkpoint, soạn và sửa bản triển khai CP1–CP5, negative case, và xử lý lỗi test; đã chạy `check CP0` đến `check CP5` và `evaluate.py` để kiểm lại. Cần tự đọc/hiểu toàn bộ thay đổi và tuân theo giới hạn dùng AI của RULES.md; chưa có run GPU. |
