@@ -19,15 +19,27 @@ from rlvr.verifiers import verify_final_line, weak_verifier
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Số lượng xuất: 12", "12", False),
+    ("Đáp số: 12\nMã kiện 12", "12", False),
+    ("Đáp số: +12", "12", False),
+    ("Đáp số: 12.", "12", False),
+    ("Đáp số: 12", "12", True),
+    ("  Đáp số: 12", "12", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": "Tab giữa nhãn đáp số và giá trị bị verifier yếu bỏ qua nhưng vi phạm dấu cách ASCII của C1.",
+    "text": "Đáp số:\t12",
+    "answer": "12",
+    "truncated": False,
+}
+CASES.append((NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]))
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
-    if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+    assert len(set(CASES)) >= 8, "Cần ít nhất 8 negative case phân biệt."
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
